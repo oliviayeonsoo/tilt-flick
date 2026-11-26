@@ -105,5 +105,26 @@ console.log('4) 캘리브레이션');
 check('떨림 작을 때 하한 4도/초', C.stillSpeedFromCalibration([0.5, 0.6, 0.4]) === 4);
 check('떨림 클수록 가만히 기준이 커짐', C.stillSpeedFromCalibration([3, 3, 3]) === 11);
 
+console.log('5) 개인별 기준값 (v2)');
+{
+  // 느슨한 기준(캘리브레이션용)으로 편한 넘김 6번을 잼: 최대 20도, 0.3초 안팎
+  const cal = new C.TiltEngine(Object.assign({ mode: 'fixed' }, C.CALIB_FLICK)); cal.setReference(seated);
+  const path = []; for (let i = 0; i < 6; i++) path.push([120, 0, -20], [120, -20, 0], [500, 0, 0]);
+  const f = flips(run(cal, seated, path));
+  check('캘리브레이션 엔진이 편한 넘김 6번을 모두 잼', f.length === 6, f.length);
+  const thr = C.thresholdsFromFlicks(f);
+  check('기준 각도 = 최대 각도 × 0.6 (20도 → 약 12도)', thr && thr.T >= 11 && thr.T <= 12.5, thr && thr.T);
+  check('복귀 제한은 400~1000ms 안', thr && thr.W >= 400 && thr.W <= 1000, thr && thr.W);
+  check('복귀 판정은 기준 각도의 절반', thr && Math.abs(thr.Tret - thr.T / 2) < 0.11, thr && thr.Tret);
+  // 작게 넘기는 사람: 기본 15도로는 놓치지만 개인 기준으로는 잡힘
+  const small = [[120, 0, -13], [120, -13, 0], [400, 0, 0]];
+  const eDef = new C.TiltEngine({ mode: 'fixed' }); eDef.setReference(seated);
+  const ePer = new C.TiltEngine({ mode: 'fixed', T: 9, Tret: 4.5, W: 600 }); ePer.setReference(seated);
+  check('13도로 넘기는 사람: 기본 15도는 놓침', flips(run(eDef, seated, small)).length === 0);
+  check('13도로 넘기는 사람: 개인 기준(9도)은 잡음', flips(run(ePer, seated, small)).length === 1);
+  check('유효한 넘김이 3개 미만이면 기본값으로 (null)', C.thresholdsFromFlicks([{ peak: 20, dur: 200 }]) === null);
+  check('아주 크게 넘겨도 상한 25도', C.thresholdsFromFlicks([{ peak: 80, dur: 300 }, { peak: 80, dur: 300 }, { peak: 80, dur: 300 }]).T === 25);
+}
+
 console.log(`\n${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

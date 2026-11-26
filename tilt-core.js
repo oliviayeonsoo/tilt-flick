@@ -164,7 +164,24 @@
     return Math.min(15, Math.max(4, 3 * rms + 2));
   }
 
-  const api = { rotFromEuler, relativeAngles, gravityAngles, upInDevice, TiltEngine, DEFAULTS, stillSpeedFromCalibration, wrap };
+  // 개인별 기준값: 편하게 넘긴 동작들의 최대 각도·복귀 시간 중앙값에서 정한다
+  // flicks: [{peak, dur}] (느슨한 기준으로 잰 값). 3개 미만이면 null → 기본값을 쓴다.
+  // 넘김 각도 T = 최대 각도 중앙값 × kAngle (8~25°), 복귀 제한 W = 복귀 시간 중앙값 × kTime (400~1000ms)
+  // 복귀 판정 Tret = T의 절반 (4~10°): T가 작아져도 "돌아옴"이 곧바로 성립하지 않게
+  const CALIB_FLICK = { T: 6, Tret: 3, W: 1500, refractory: 300 };
+  function median(xs) { const s = xs.slice().sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+  function thresholdsFromFlicks(flicks, kAngle = 0.6, kTime = 1.5) {
+    const ok = (flicks || []).filter(f => f && f.peak > 0 && f.dur > 0);
+    if (ok.length < 3) return null;
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const peak = median(ok.map(f => f.peak)), dur = median(ok.map(f => f.dur));
+    const T = Math.round(clamp(peak * kAngle, 8, 25) * 10) / 10;
+    const W = Math.round(clamp(dur * kTime, 400, 1000));
+    const Tret = Math.round(clamp(T * 0.5, 4, 10) * 10) / 10;
+    return { T, W, Tret, medianPeak: Math.round(peak * 10) / 10, medianDur: Math.round(dur), n: ok.length };
+  }
+
+  const api = { rotFromEuler, relativeAngles, gravityAngles, upInDevice, TiltEngine, DEFAULTS, stillSpeedFromCalibration, thresholdsFromFlicks, CALIB_FLICK, wrap };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TiltCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
