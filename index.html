@@ -11,13 +11,13 @@
 :root {
   --bg: #f5f6f8; --surface: #ffffff; --line: #dcdfe5; --fg: #16181d; --muted: #5d6370;
   --accent: #2f6df6; --accent-fg: #ffffff; --good: #1f9d55; --warn: #c27c0e; --bad: #d64545;
-  --feed: #0f1115; --feed-fg: #f3f4f6;
+  --feed: #0f1115; --feed-fg: #f3f4f6; --next: #3d7bff; --prev: #ffbf2e; --prev-ink: #a36b00;
   --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #111318; --surface: #1a1d24; --line: #2c313b; --fg: #eceef2; --muted: #9aa1ad;
-    --accent: #6c9bff; --accent-fg: #0b1020; --good: #3ccf7a; --warn: #f0b54a; --bad: #ff7b7b; color-scheme: dark; }
+    --accent: #6c9bff; --accent-fg: #0b1020; --prev-ink: #ffbf2e; --good: #3ccf7a; --warn: #f0b54a; --bad: #ff7b7b; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -79,8 +79,11 @@ details summary { cursor: pointer; font-weight: 600; }
 .hud { position: absolute; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 5; font-size: 13px; font-variant-numeric: tabular-nums; }
 .pill { background: rgba(0,0,0,.45); padding: 5px 10px; border-radius: 999px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .hud button { background: rgba(0,0,0,.45); border: 0; color: inherit; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
-.cue { position: absolute; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6; font-weight: 800; font-size: 20px; padding: 12px 22px; border-radius: 999px; background: #fff; color: #111; box-shadow: 0 6px 24px rgba(0,0,0,.35); white-space: nowrap; }
-.cue.prev { background: #ffd34d; }
+/* 지시: 다음 = 파랑, 이전 = 노랑. 그림·범례와 같은 색 */
+.cue { position: absolute; left: 50%; top: calc(56px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6; display: grid; justify-items: center; gap: 2px; min-width: 176px; padding: 14px 28px 12px; border-radius: 22px; background: var(--next); color: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.4); white-space: nowrap; }
+.cue .lbl { font-size: 32px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+.cue .hint { font-size: 15px; font-weight: 700; opacity: .85; }
+.cue.prev { background: var(--prev); color: #1a1300; }
 .flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .25s; }
 .flash.ok { background: rgba(60,207,122,.25); } .flash.bad { background: rgba(255,90,90,.28); }
 /* hidden 속성이 display:grid 같은 꾸밈보다 항상 이기게 함. 이게 없어서 '고쳐 잡으세요' 안내가 늘 떠서 버튼을 덮었음 */
@@ -98,9 +101,44 @@ details summary { cursor: pointer; font-weight: 600; }
 .track i { position: absolute; left: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(255,255,255,.18); }
 .ball { position: absolute; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.4); transition: top .18s ease-out; }
 @media (prefers-reduced-motion: reduce) { .ball { transition: none; } }
-.center-msg { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; text-align: center; padding: 24px; background: rgba(15,17,21,.9); }
-.center-msg .inner { display: grid; gap: 14px; max-width: 360px; }
-.center-msg .count { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.center-msg { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; text-align: center; padding: 20px; background: rgba(10,12,16,.94); overflow-y: auto; }
+.center-msg .inner { display: grid; gap: 14px; width: 100%; max-width: 390px; background: #1b2130; border: 1px solid rgba(255,255,255,.08); border-radius: 22px; padding: 22px 18px; font-size: 17px; line-height: 1.55; }
+.center-msg .ttl { font-size: 25px; font-weight: 800; letter-spacing: -0.01em; }
+.center-msg .sub { font-size: 14px; color: #aab2c0; }
+.center-msg .count { font-size: 72px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.center-msg .btn { font-size: 18px; padding: 16px; }
+.center-msg .btn.sec { color: #f3f4f6; border-color: rgba(255,255,255,.22); }
+.center-msg .fig { color: #f3f4f6; }
+/* 남은 시간 막대, 아래 범례, 연습 중 피드백 */
+.tbar { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: rgba(255,255,255,.08); z-index: 6; }
+.tbar b { display: block; height: 100%; width: 0; background: rgba(255,255,255,.6); }
+.legend { position: absolute; left: 12px; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 5; text-align: center; font-size: 15px; opacity: .9; }
+.legend.withGauge { bottom: calc(62px + env(safe-area-inset-bottom)); }
+.legend b { padding: 2px 8px; border-radius: 8px; margin-right: 4px; }
+.legend b.n { background: var(--next); color: #fff; } .legend b.p { background: var(--prev); color: #1a1300; }
+.legend span { margin: 0 6px; }
+.toast { position: absolute; left: 50%; top: calc(150px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6; font-size: 20px; font-weight: 800; padding: 8px 18px; border-radius: 14px; background: rgba(0,0,0,.65); opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+.toast.ok { color: #6ee7a0; } .toast.bad { color: #ff8f8f; }
+.regrip .n { display: block; font-size: 64px; font-weight: 800; margin-top: 12px; font-variant-numeric: tabular-nums; }
+
+/* 실험자용 / 참가자용 구분 */
+.tag { font-size: 12px; font-weight: 800; letter-spacing: .03em; color: var(--accent); }
+.say { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.say .sayText { font-size: 17px; line-height: 1.65; }
+.exp { border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.exp .tag { color: var(--warn); }
+.exp ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+.prog6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.prog6 i { height: 6px; border-radius: 3px; background: var(--line); }
+.prog6 i.ok { background: var(--good); } .prog6 i.now { background: var(--accent); }
+.fig svg { width: 100%; height: auto; display: block; max-width: 380px; margin: 0 auto; }
+.fig .nx { stroke: var(--next); } .fig .pv { stroke: var(--prev); }
+.fig text.nx, .fig marker .nx { fill: var(--next); stroke: none; } .fig text.pv { fill: var(--prev-ink); stroke: none; } .fig marker .pv, .center-msg .fig text.pv { fill: var(--prev); stroke: none; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.checks label { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 15px; cursor: pointer; }
+.checks input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--good); }
+.checks small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.warnlist { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 
 /* 컴퓨터에서 센서 없이 시험할 때 */
 .sim { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 9; background: rgba(0,0,0,.7); padding: 10px; border-radius: 12px; display: grid; gap: 6px; font-size: 12px; width: 190px; }
@@ -108,12 +146,20 @@ details summary { cursor: pointer; font-weight: 600; }
 .sim .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 
 /* 설문 */
-.tlx { display: grid; gap: 4px; }
+.tlx { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
+.tlx:first-of-type { border-top: 0; padding-top: 0; }
 .tlx .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-.tlx output { font-variant-numeric: tabular-nums; font-weight: 700; }
-input[type=range] { width: 100%; accent-color: var(--accent); }
+.tlxh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tlxh output { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 17px; }
+.tlx.unset input[type=range] { opacity: .4; }
+.tlx.unset .tlxh output { color: var(--bad); font-size: 13px; font-weight: 600; }
+.card.miss { outline: 2px solid var(--bad); outline-offset: 2px; }
+.tlx.miss { background: color-mix(in srgb, var(--bad) 10%, transparent); border-radius: 10px; padding: 10px 8px; }
+input[type=range] { width: 100%; accent-color: var(--accent); height: 32px; }
 .likert { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .likert label { padding: 10px 0; }
+.scale11 { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+.scale11 label { padding: 9px 0; font-size: 14px; border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -124,6 +170,16 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
     <div>
       <p class="muted">HCI 3팀 · 누운 자세 기울기 넘기기</p>
       <h1>기울여 넘기기 실험</h1>
+    </div>
+
+    <div class="card">
+      <div class="tlxh"><h2>이 폰</h2><span class="muted" id="devInfo"></span></div>
+      <div class="seg" role="radiogroup" aria-label="폰 이름">
+        <input type="radio" name="phone" id="ph-A" value="A" checked><label for="ph-A">폰 A</label>
+        <input type="radio" name="phone" id="ph-B" value="B"><label for="ph-B">폰 B</label>
+        <input type="radio" name="phone" id="ph-C" value="C"><label for="ph-C">폰 C</label>
+      </div>
+      <p class="muted">폰 두 대로 나눠 진행할 때 구분용입니다. 모든 기록과 파일 이름에 붙습니다. 두 폰의 화면 크기·iOS 버전(오른쪽 위)이 같은지 확인하고, 참가자 번호는 폰끼리 겹치지 않게 나눕니다 (예: 폰 A는 1–6번, 폰 B는 7–12번).</p>
     </div>
 
     <div class="card">
@@ -206,24 +262,40 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 </section>
 
 <!-- ================= 1-1. 조건 안내 (조건마다, 시작 전) ================= -->
+<section class="screen" id="check">
+  <div class="wrap">
+    <div><p class="muted" id="ckWho"></p><h1>시작 전 점검</h1><p class="muted" style="margin-top:4px">참가자마다 폰과 환경을 똑같이 맞추기 위한 확인입니다. 모두 체크해야 시작할 수 있어요.</p></div>
+    <div class="card"><h2>폰</h2><ul class="checks" id="ckPhone"></ul></div>
+    <div class="card"><h2>참가자</h2><ul class="checks" id="ckPerson"></ul></div>
+    <button class="btn" id="ckGo" disabled>모두 확인했어요 · 첫 조건 안내로</button>
+    <button class="btn sec" id="ckBack">처음 화면으로</button>
+  </div>
+</section>
+
 <section class="screen" id="intro">
   <div class="wrap">
+    <div class="prog6" id="inProg"></div>
     <div><p class="muted" id="inStep"></p><h1 id="inTitle"></h1></div>
+    <div class="note" id="introNote" hidden style="color:var(--bad)"></div>
     <div class="note" id="inChange" hidden></div>
-    <div class="card">
-      <h2>자세</h2>
-      <p id="inPosture"></p>
+    <div class="card say">
+      <div class="tag">실험자가 그대로 읽어 주세요</div>
+      <p class="sayText" id="inSay"></p>
     </div>
     <div class="card">
-      <h2>넘기는 법</h2>
-      <p id="inMethod"></p>
+      <div class="tag">참가자에게 보여 주세요</div>
+      <div class="fig" id="inFig"></div>
+      <p id="inMethod" style="text-align:center"></p>
+    </div>
+    <div class="card exp">
+      <div class="tag">실험자 확인 (읽지 않음)</div>
+      <ul id="inExp"></ul>
     </div>
     <div class="card">
-      <h2>이렇게 진행돼요</h2>
+      <h2>진행 순서</h2>
       <ol class="steps" id="inSteps"></ol>
     </div>
     <button class="btn" id="introGo">자세 잡았어요 · 시작</button>
-    <p class="muted" id="introNote"></p>
     <button class="btn sec" id="introHome">처음 화면으로 (진행은 저장돼 있어요)</button>
   </div>
 </section>
@@ -234,8 +306,12 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
     <div><p class="muted" id="rsWho"></p><h1>쉬는 시간</h1></div>
     <div class="card" style="text-align:center">
       <div style="font-size:64px;font-weight:800;font-variant-numeric:tabular-nums" id="restClock">2:00</div>
-      <p>폰을 내려놓고 손과 팔을 편하게 두세요.</p>
-      <p class="muted" id="restNext"></p>
+      <p style="font-size:17px">폰을 내려놓고 손과 팔을 편하게 쉬세요.</p>
+    </div>
+    <div class="card">
+      <h2 id="restNext"></h2>
+      <div class="note" id="restChange" hidden></div>
+      <p class="muted">쉬는 동안 다음 자세를 준비하고, 방금 조건의 메모를 정리하세요.</p>
     </div>
     <button class="btn" id="restSkip">다음 조건 안내로</button>
   </div>
@@ -248,7 +324,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
     <div class="card"><table class="dtab" id="dnTable"></table></div>
     <button class="btn" id="dnCsv">이 참가자 파일 저장 (CSV 3개)</button>
     <button class="btn sec" id="dnJson">백업용 JSON 저장</button>
-    <p class="muted" id="dnNote">저장 버튼을 누르면 공유 창이 뜹니다. '파일에 저장'이나 AirDrop으로 옮기세요.</p>
+    <p class="note" id="dnNote">아직 저장하지 않았어요. 저장 버튼을 누르면 공유 창이 뜹니다. '파일에 저장'이나 AirDrop으로 옮기세요.</p>
     <button class="btn sec" id="dnHome">처음 화면으로 (다음 참가자)</button>
   </div>
 </section>
@@ -257,6 +333,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 <section class="screen" id="feedScreen" aria-label="넘김 과제">
   <div class="task"><div class="track" id="track"><i style="top:6%"></i><i style="top:17.5%"></i><i style="top:29%"></i><i style="top:40.5%"></i><i style="top:52%"></i><i style="top:63.5%"></i><i style="top:75%"></i><i style="top:86.5%"></i><i style="top:94%"></i><div class="ball" id="ball" style="top:50%"></div></div></div>
   <div class="flash" id="flash"></div>
+  <div class="tbar"><b id="tbarFill"></b></div>
+  <div class="legend" id="legend" hidden></div>
+  <div class="toast" id="toast"></div>
   <div class="hud">
     <span class="pill" id="hudLeft">연습</span>
     <span class="pill" id="hudMid"></span>
@@ -268,7 +347,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
     <div class="lab"><span id="gLab1">기울기 0°</span><span id="gLab2"></span></div>
     <div class="z" id="gZone"></div><div class="t" id="gT1"></div><div class="t" id="gT2"></div><div class="n" id="gN"></div>
   </div>
-  <div class="regrip" id="regrip" hidden><div><b>폰을 고쳐 잡으세요</b>편한 자세로 다시 잡고 계속하세요</div></div>
+  <div class="regrip" id="regrip" hidden><div><b>폰을 고쳐 잡으세요</b>편한 자세로 다시 잡고 계속하세요<span class="n" id="regripN">3</span></div></div>
   <div class="center-msg" id="msg" hidden><div class="inner" id="msgInner"></div></div>
   <div class="sim" id="sim" hidden>
     <b>센서 없음 · 시뮬레이터</b>
@@ -282,20 +361,19 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 <!-- ================= 3. 설문 ================= -->
 <section class="screen" id="survey">
   <div class="wrap">
-    <div><p class="muted" id="svCond"></p><h1>방금 조건 평가</h1></div>
-    <div class="card" id="tlxBox"><h2>작업 부담 (NASA-TLX, 0–100)</h2></div>
-    <div class="card" id="borgBox">
-      <h2>지금 몸이 얼마나 힘든가요 (0–10)</h2>
-      <p class="muted">0 전혀 힘들지 않음 · 3 보통 · 5 힘듦 · 7 매우 힘듦 · 10 극도로 힘듦</p>
-    </div>
-    <div class="card">
+    <div><p class="muted" id="svCond"></p><h1>방금 방식은 어땠나요?</h1><p class="muted" style="margin-top:4px">참가자가 직접 답합니다. 맞고 틀린 답은 없어요. 방금 한 3분만 떠올려 주세요.</p></div>
+    <div class="card" id="tlxBox"></div>
+    <div class="card" id="borgBox"></div>
+    <div class="card" id="feelBox">
       <h2>조작감</h2>
       <p class="muted">이 방식으로 넘기는 것이 얼마나 편했나요? (1 매우 불편 – 7 매우 편함)</p>
       <div class="seg likert" id="likert"></div>
     </div>
-    <div class="card">
-      <label class="f">실험자 메모 (참가자 발언, 특이사항) <textarea id="memo"></textarea></label>
+    <div class="card exp">
+      <div class="tag">실험자 작성</div>
+      <label class="f">관찰 메모 (참가자 발언, 팔·손 자세 변화, 특이사항) <textarea id="memo"></textarea></label>
     </div>
+    <div class="note" id="svWarn" hidden></div>
     <button class="btn" id="svSave">저장하고 결과 보기</button>
   </div>
 </section>
@@ -303,7 +381,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 <!-- ================= 4. 결과 ================= -->
 <section class="screen" id="result">
   <div class="wrap">
-    <div><p class="muted" id="rsCond"></p><h1>조건 결과</h1></div>
+    <div><p class="muted" id="rsCond"></p><h1>조건 결과 <span class="muted" style="font-size:14px;font-weight:400">실험자용</span></h1></div>
+    <div class="note" id="rsWarn" hidden></div>
     <div class="card"><dl class="kv" id="rsKv"></dl></div>
     <p class="muted">실패 = 제한 시간 안에 못 넘김 · 잘못 넘김 = 지시와 반대로 넘어감 · 오작동 = 지시가 없을 때 넘어감</p>
     <button class="btn" id="rsNext">다음 조건으로</button>
@@ -355,6 +434,17 @@ function renderHist() {
 }
 renderHist();
 
+/* ---------- 이 폰 (폰 두 대로 나눠 진행할 때 구분 + 기종 확인) ---------- */
+const DEVICE = {
+  screen: `${screen.width}x${screen.height}@${window.devicePixelRatio || 1}`,
+  os: ((navigator.userAgent.match(/OS (\d+(?:_\d+)*) like Mac/) || [])[1] || '').replace(/_/g, '.'),
+};
+const phoneName = () => store.get('tf.phone', 'A');
+{ const el = document.querySelector(`input[name=phone][value="${phoneName()}"]`); if (el) el.checked = true; }
+document.querySelectorAll('input[name=phone]').forEach(el => el.onchange = () => store.set('tf.phone', el.value));
+$('devInfo').textContent = `화면 ${screen.width}×${screen.height}${DEVICE.os ? ' · iOS ' + DEVICE.os : ''}`;
+const fileTag = pid => `P${pid}_${phoneName()}_${today()}`;
+
 /* ---------- 참가자 진행 상황 (폰에 저장된 기록에서 계산 → 중간에 끊겨도 이어서 함) ---------- */
 // 실제 실험에서는 가상 센서로 한 기록을 '완료'로 치지 않음
 const partSessions = pid => store.get('tf.sessions', []).filter(s => s.meta.mode === 'participant' && s.meta.pid === pid && (SIM_FORCED || s.meta.sensor !== 'simulated'));
@@ -373,15 +463,17 @@ $('pid').addEventListener('input', renderPlan); renderPlan();
 
 /* ---------- 파일 저장 ---------- */
 // 파일 여러 개를 한 번에: 아이폰은 공유 창 하나로, 안 되면 하나씩 내려받기
+// 반환: 공유(또는 내려받기)를 마쳤으면 true, 공유 창을 닫았으면 false
 async function saveFiles(items) {
   const files = items.map(({ name, text, mime }) => new File([new Blob([text], { type: mime })], name, { type: mime }));
   try {
-    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: files.length > 1 ? `${files.length}개 파일` : files[0].name }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: files.length > 1 ? `${files.length}개 파일` : files[0].name }); return true; }
+  } catch (e) { if (e && e.name === 'AbortError') return false; }
   files.forEach((f, i) => setTimeout(() => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }, i * 400));
+  return true;
 }
 const saveFile = (name, text, mime) => saveFiles([{ name, text, mime }]);
 
@@ -394,13 +486,13 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 
 const CSV_HEAD = ['id','pid','hand','mode','step','posture','method','mapping','start','duration_s','trials','hits','misses_timeout','wrong','falseFlips','falseFlips_afterRegrip','held','rebases','rt_mean_ms','rt_median_ms',
   'acc_first1min','acc_last1min','rt_first1min_ms','rt_last1min_ms','thr_deg','thr_ms','thr_source','calib_peak_deg','calib_dur_ms',
-  'tlx_mental','tlx_physical','tlx_temporal','tlx_performance','tlx_effort','tlx_frustration','tlx_raw','borg_wrist','borg_thumb','borg_arm','feel_1to7','stillSpeed','tremor_sd','sensor','sensor_hz','memo'];
+  'tlx_mental','tlx_physical','tlx_temporal','tlx_performance','tlx_effort','tlx_frustration','tlx_raw','borg_wrist','borg_thumb','borg_arm','feel_1to7','stillSpeed','tremor_sd','sensor','sensor_hz','memo','phone','screen','os'];
 function summaryVals(s) {
   const m = s.meta, u = s.summary, v = s.survey || {};
   const f = u.first || {}, l = u.last || {}, th = m.thr || {};
   return [s.id, m.pid, m.hand, m.mode || '', m.step || '', m.posture, m.method, m.mapping, m.start, m.duration, u.cues, u.hits, u.misses, u.wrong, u.falseFlips, u.falseFlipsAfterRegrip, u.held, u.rebases, u.rtMean, u.rtMedian,
     f.acc, l.acc, f.rt, l.rt, th.T, th.W, th.source, th.medianPeak, th.medianDur,
-    v.mental, v.physical, v.temporal, v.performance, v.effort, v.frustration, v.raw, v.borg_wrist, v.borg_thumb, v.borg_arm, v.feel, m.calib ? m.calib.stillSpeed : '', m.calib ? m.calib.tremorSd : '', m.sensor || (m.sim ? 'simulated' : ''), m.sensorHz, v.memo];
+    v.mental, v.physical, v.temporal, v.performance, v.effort, v.frustration, v.raw, v.borg_wrist, v.borg_thumb, v.borg_arm, v.feel, m.calib ? m.calib.stillSpeed : '', m.calib ? m.calib.tremorSd : '', m.sensor || (m.sim ? 'simulated' : ''), m.sensorHz, v.memo, m.phone || '', m.screen || '', m.os || ''];
 }
 const csvRow = s => summaryVals(s).map(cell).join(',');
 
@@ -424,7 +516,7 @@ function rawFiles(list, tag) {
 $('exportAll').onclick = () => {
   const list = store.get('tf.sessions', []);
   if (!list.length) { $('exportNote').textContent = '저장된 기록이 아직 없습니다.'; return; }
-  saveFile(`tiltflick_summary_${today()}.csv`, toCsv(CSV_HEAD, list.map(summaryVals)), 'text/csv');
+  saveFile(`tiltflick_summary_${phoneName()}_${today()}.csv`, toCsv(CSV_HEAD, list.map(summaryVals)), 'text/csv');
 };
 $('exportRawAll').onclick = () => {
   const list = store.get('tf.sessions', []);
@@ -432,7 +524,7 @@ $('exportRawAll').onclick = () => {
   const raws = list.map(s => store.get('tf.raw.' + s.id, null)).filter(Boolean);
   const noSamples = raws.filter(r => !(r.samples && r.samples.length) && r.meta.method !== 'thumb').length;
   $('exportNote').textContent = `${raws.length}개 조건을 저장합니다.` + (noSamples ? ` 그중 ${noSamples}개는 폰 저장 공간이 모자라 기울기 값 없이 넘김 기록만 남아 있습니다.` : '');
-  saveFiles(rawFiles(raws, today()));
+  saveFiles(rawFiles(raws, `${phoneName()}_${today()}`));
 };
 let clearArmed = false;
 $('clearAll').onclick = () => {
@@ -515,46 +607,154 @@ const POSTURE_HOW = {
   supine: '침대나 매트에 등을 대고 누워, 폰을 얼굴 위로 들고 봅니다. 베개는 평소처럼 씁니다.',
   side: '옆으로 누워, 폰을 얼굴 앞에 세워 들고 봅니다.',
 };
+// 참가자에게 읽어 주는 말 (자세)
+const POSTURE_SAY = {
+  sit: '의자에 편하게 기대 앉아서, 평소 영상 볼 때처럼 폰을 들어 주세요.',
+  supine: '매트에 등을 대고 누워서, 평소 누워서 영상 볼 때처럼 폰을 얼굴 위로 들어 주세요. 베개는 편하게 쓰셔도 돼요.',
+  side: '옆으로 누워서, 평소처럼 폰을 얼굴 앞에 들어 주세요.',
+};
+// 방향 문구: 기울기 방향 설정(당기면 다음 / 밀면 다음)을 따른다
+const pullIsNext = () => (cfg && phase !== 'intro' && phase !== 'setup' ? cfg.mapping : radio('mapping')) !== 'pushNext';
+function actionText(dir, method) {
+  if (method === 'thumb') return dir === 'next' ? '위로 쓸기' : '아래로 쓸기';
+  return (dir === 'next') === pullIsNext() ? '얼굴 쪽으로 탁' : '바깥으로 탁';
+}
+function legendHtml(method) {
+  return `<b class="n">▼ 다음</b>${actionText('next', method)}<span>·</span><b class="p">▲ 이전</b>${actionText('prev', method)}`;
+}
+// 그림: 기울기 = 옆에서 본 얼굴과 폰, 엄지 = 앞에서 본 폰
+let figSeq = 0;
+function figHtml(method) {
+  const u = 'f' + (++figSeq); // 같은 그림이 화면에 두 번 있어도 화살표 머리가 보이게 id를 매번 다르게
+  const M = (id, cls) => `<marker id="${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="${cls}"/></marker>`;
+  if (method === 'thumb') return `<svg viewBox="0 0 340 200" role="img" aria-label="엄지로 위로 쓸면 다음, 아래로 쓸면 이전">
+    <defs>${M(u + 'a', 'nx')}${M(u + 'b', 'pv')}</defs>
+    <rect x="125" y="8" width="90" height="184" rx="16" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".7"/>
+    <line x1="152" y1="150" x2="152" y2="58" class="nx" stroke-width="6" stroke-linecap="round" marker-end="url(#${u}a)"/>
+    <line x1="188" y1="58" x2="188" y2="150" class="pv" stroke-width="6" stroke-linecap="round" marker-end="url(#${u}b)"/>
+    <text x="62" y="92" text-anchor="middle" font-size="20" font-weight="800" class="nx" stroke="none">▼ 다음</text>
+    <text x="62" y="116" text-anchor="middle" font-size="15" fill="currentColor">위로 쓸기</text>
+    <text x="278" y="92" text-anchor="middle" font-size="20" font-weight="800" class="pv" stroke="none">▲ 이전</text>
+    <text x="278" y="116" text-anchor="middle" font-size="15" fill="currentColor">아래로 쓸기</text></svg>`;
+  const pull = pullIsNext();
+  const L = pull ? ['nx', '▼ 다음', '얼굴 쪽으로'] : ['pv', '▲ 이전', '얼굴 쪽으로'];
+  const R = pull ? ['pv', '▲ 이전', '바깥으로'] : ['nx', '▼ 다음', '바깥으로'];
+  return `<svg viewBox="0 0 340 210" role="img" aria-label="폰 위쪽 끝을 ${L[2]} 기울이면 ${L[1]}, ${R[2]} 기울이면 ${R[1]}">
+    <defs>${M(u + 'a', L[0])}${M(u + 'b', R[0])}</defs>
+    <circle cx="62" cy="132" r="36" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".7"/>
+    <circle cx="84" cy="124" r="4" fill="currentColor" opacity=".8"/>
+    <text x="62" y="192" text-anchor="middle" font-size="13" fill="currentColor" opacity=".7">얼굴</text>
+    <g transform="rotate(-8 204 136)">
+      <rect x="196" y="80" width="16" height="112" rx="5" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="2.5"/>
+      <line x1="197" y1="90" x2="197" y2="182" stroke="currentColor" stroke-width="2" opacity=".5"/>
+    </g>
+    <path d="M190,72 Q172,52 150,60" fill="none" class="${L[0]}" stroke-width="5" stroke-linecap="round" marker-end="url(#${u}a)"/>
+    <path d="M206,70 Q226,50 250,58" fill="none" class="${R[0]}" stroke-width="5" stroke-linecap="round" marker-end="url(#${u}b)"/>
+    <text x="76" y="30" text-anchor="middle" font-size="20" font-weight="800" class="${L[0]}" stroke="none">${L[1]}</text>
+    <text x="76" y="50" text-anchor="middle" font-size="14" fill="currentColor">${L[2]} 탁</text>
+    <text x="298" y="30" text-anchor="middle" font-size="20" font-weight="800" class="${R[0]}" stroke="none">${R[1]}</text>
+    <text x="298" y="50" text-anchor="middle" font-size="14" fill="currentColor">${R[2]} 탁</text>
+    <text x="250" y="186" text-anchor="start" font-size="12" fill="currentColor" opacity=".65">폰 옆모습</text></svg>`;
+}
 function howToFor(method) {
-  if (method === 'thumb') return '<b>▼ 다음</b>이 뜨면 엄지로 화면을 <b>위로</b> 쓸고, <b>▲ 이전</b>이 뜨면 <b>아래로</b> 씁니다(숏폼과 같음). 폰을 기울여도 넘어가지 않습니다.';
-  const push = radio('mapping') === 'pushNext';
-  const a = push ? '바깥으로' : '얼굴 쪽으로', b = push ? '얼굴 쪽으로' : '바깥으로';
-  const extra = method === 'fixed' ? '시작할 때 잡은 자세를 끝까지 기준으로 씁니다.'
-    : method === 'adaptive' ? '폰을 고쳐 잡고 1초쯤 가만히 있으면 그 자세를 새 기준으로 잡습니다.'
-    : '예비 시험용: 중력만 쓰고 기준을 다시 잡지 않습니다(기존 앱 방식).';
-  return `<b>▼ 다음</b>이 뜨면 화면 <b>위쪽 끝을 ${a} 탁</b> 기울였다 돌아오고, <b>▲ 이전</b>이 뜨면 <b>${b} 탁</b> 합니다. 기울인 채로 있으면 넘어가지 않습니다. 화면을 쓸어도 넘어가지 않습니다.<br><span class="muted">${extra}</span>`;
+  if (method === 'thumb') return '숏폼처럼 엄지로 화면을 쓸어 넘깁니다. 폰을 기울여도 넘어가지 않아요.';
+  return '손목으로 <b>탁 기울였다가 바로 돌아오면</b> 한 번 넘어갑니다. 기울인 채로 있거나 화면을 쓸면 넘어가지 않아요.';
 }
 const handName = () => (part ? part.hand : $('hand').value) === 'L' ? '왼손' : '오른손';
+const durText = s => s % 60 === 0 ? `${s / 60}분` : `${s}초`;
 
-$('partStart').onclick = () => { const pid = readPid(); part = { pid, hand: $('hand').value, plan: planFor(pid) }; goNext(); };
+/* ---------- 시작 전 점검 (참가자 처음 시작할 때) ---------- */
+const CHECK_PHONE = [
+  ['케이스·그립톡을 뺐어요', '모든 참가자가 같은 무게의 폰을 쓰도록'],
+  ['화면 세로 고정을 켰어요', '제어 센터의 자물쇠 아이콘'],
+  ['방해 금지 모드를 켰어요', '실험 중 알림이 뜨지 않게'],
+  ['무음 모드를 끄고 소리를 중간 이상으로 했어요', '시작·끝·고쳐 잡기 소리가 들리게'],
+  ['자동 잠금을 \'안 함\'으로 했어요', '설정 > 디스플레이 및 밝기 > 자동 잠금'],
+  ['저전력 모드를 껐고 배터리가 30% 이상이에요', '저전력 모드는 센서·화면 속도를 늦출 수 있음'],
+];
+const checkPerson = () => [
+  ['동의서를 받았어요', ''],
+  [`잡는 손을 확인했어요: ${handName()}`, '틀리면 처음 화면에서 바꾸세요'],
+  ['진행을 안내했어요', '조건 6개, 조건마다 약 5분 + 쉬는 시간 2분, 모두 약 1시간'],
+  ['자세 준비물이 있어요', '의자, 매트, 베개'],
+];
+function showCheck() {
+  phase = 'check';
+  $('ckWho').textContent = `P${part.pid} · ${handName()} · 폰 ${phoneName()}`;
+  const li = (list, pre) => list.map(([t, s], i) => `<li><label><input type="checkbox" id="${pre}${i}"><span>${t}${s ? `<small>${s}</small>` : ''}</span></label></li>`).join('');
+  $('ckPhone').innerHTML = li(CHECK_PHONE, 'ckp'); $('ckPerson').innerHTML = li(checkPerson(), 'ckq');
+  const boxes = () => [...document.querySelectorAll('#check input[type=checkbox]')];
+  const upd = () => { const n = boxes().filter(b => !b.checked).length; $('ckGo').disabled = n > 0; $('ckGo').textContent = n ? `${n}개 남음` : '모두 확인했어요 · 첫 조건 안내로'; };
+  boxes().forEach(b => b.onchange = upd); upd();
+  show('check'); window.scrollTo(0, 0);
+}
+$('ckGo').onclick = () => goNext();
+$('ckBack').onclick = () => { part = null; renderPlan(); show('setup'); };
+
+$('partStart').onclick = () => {
+  const pid = readPid(); part = { pid, hand: $('hand').value, plan: planFor(pid) };
+  if (nextStep(pid) === 0) showCheck(); else goNext();
+};
 $('pilotStart').onclick = () => { part = null; showIntro({ posture: radio('posture'), method: radio('method'), step: null }); };
 function goNext() { const i = nextStep(part.pid); if (i < 0) return showDone(); showIntro(Object.assign({ step: i }, part.plan[i])); }
 
 function showIntro(c, note = '') {
   pending = c; phase = 'intro';
   const prev = part && c.step > 0 ? part.plan[c.step - 1] : null;
-  $('inStep').textContent = part ? `P${part.pid} · ${c.step + 1} / 6 조건` : '예비 시험 · 기록에 "예비"로 표시됩니다';
-  $('inTitle').textContent = `${NAMES.posture[c.posture]} · ${NAMES.method[c.method]}`;
-  const changed = !!(prev && prev.posture !== c.posture);
-  $('inChange').hidden = !changed;
-  if (changed) $('inChange').textContent = `자세가 바뀝니다: ${NAMES.posture[prev.posture]} → ${NAMES.posture[c.posture]}. 새 자세를 잡은 뒤 시작하세요.`;
-  $('inPosture').textContent = `${POSTURE_HOW[c.posture]} ${handName()}으로 잡습니다.`;
-  $('inMethod').innerHTML = howToFor(c.method);
   const tilt = c.method !== 'thumb', dur = Math.max(30, parseInt($('duration').value, 10) || 180);
   const regrip = $('regripAt').value.split(',').map(parseFloat).filter(x => x > 0);
   const tmo = (parseFloat($('pTimeout').value) || 2000) / 1000, prac = parseFloat($('pPractice').value) || 30;
-  const needCal = tilt && !(part && store.get(`tf.thr.P${part.pid}.${c.posture}`, null));
+  const needCal = tilt && c.method !== 'gravity' && !(part && store.get(`tf.thr.P${part.pid}.${c.posture}`, null));
+  const changed = !!(prev && prev.posture !== c.posture), first = !part || c.step === 0 || changed;
+
+  // 진행 표시
+  const doneSet = part ? partSessions(part.pid) : [];
+  $('inProg').hidden = !part;
+  if (part) $('inProg').innerHTML = part.plan.map((p, i) => `<i class="${doneSet.some(s => sameCond(s, p)) ? 'ok' : i === c.step ? 'now' : ''}"></i>`).join('');
+  $('inStep').textContent = part ? `P${part.pid} · 조건 ${c.step + 1} / 6 · 폰 ${phoneName()}` : '예비 시험 · 기록에 "예비"로 표시됩니다';
+  $('inTitle').textContent = `${NAMES.posture[c.posture]} · ${NAMES.method[c.method]}`;
+  $('inChange').hidden = !changed;
+  if (changed) $('inChange').innerHTML = `<b>자세가 바뀝니다:</b> ${NAMES.posture[prev.posture]} → ${NAMES.posture[c.posture]}. 새 자세를 잡은 뒤 시작하세요.`;
+  $('introNote').hidden = !note; $('introNote').textContent = note;
+
+  // 읽어 줄 말: 고정과 적응은 같은 문장 (참가자가 차이를 알고 기대하지 않게)
+  const say = [];
+  if (first) say.push(POSTURE_SAY[c.posture]);
+  if (tilt) {
+    say.push(`이번에는 <b>폰을 기울여서</b> 넘깁니다. 화면 위에 <b>‘▼ 다음’</b>이 뜨면 폰 위쪽 끝을 <b>${actionText('next', c.method).replace(' 탁', '')} 탁</b> 기울였다가 바로 돌아오고, <b>‘▲ 이전’</b>이 뜨면 <b>${actionText('prev', c.method).replace(' 탁', '')} 탁</b> 기울였다가 돌아오세요. 기울인 채로 있으면 넘어가지 않아요.`);
+    say.push(needCal ? '먼저 3초 동안 가만히 있고, 화면 지시대로 편하게 6번 넘겨서 손에 맞게 맞춥니다.' : '먼저 3초 동안 가만히 있어 주세요.');
+  } else {
+    say.push('이번에는 <b>엄지로</b> 넘깁니다. 화면 위에 <b>‘▼ 다음’</b>이 뜨면 화면을 <b>위로</b> 쓸고, <b>‘▲ 이전’</b>이 뜨면 <b>아래로</b> 쓸어 주세요. 숏폼 넘기는 것과 같아요.');
+  }
+  say.push(`${prac}초 연습한 다음, ${durText(dur)} 동안 <b>최대한 빠르고 정확하게</b> 넘겨 주세요. 틀리거나 놓쳐도 바로 다음 지시가 나오니 계속하시면 돼요.`);
+  if (regrip.length) say.push('중간에 ‘폰을 고쳐 잡으세요’가 뜨면 편하게 다시 잡고 계속하세요.');
+  $('inSay').innerHTML = say.map(x => `<span style="display:block;margin-top:8px">${x}</span>`).join('');
+
+  $('inFig').innerHTML = figHtml(c.method);
+  $('inMethod').innerHTML = howToFor(c.method);
+
+  // 실험자만 보는 확인 사항
+  const exp = [
+    `<b>자세:</b> ${POSTURE_HOW[c.posture]} ${handName()}으로 잡습니다.`,
+    c.method === 'fixed' && '<b>고정형:</b> 처음 3초 자세를 끝까지 기준으로 씁니다. 차이는 참가자에게 말하지 않습니다.',
+    c.method === 'adaptive' && '<b>적응형:</b> 1초 가만히 있으면 그 자세를 새 기준으로 잡습니다. 차이는 참가자에게 말하지 않습니다.',
+    c.method === 'gravity' && '<b>기존 앱식:</b> 예비 시험 전용입니다.',
+    tilt && first && '아이폰이 <b>"동작 및 방향" 접근</b>을 물으면 <b>허용</b>을 누릅니다.',
+    tilt && '시작 후 화면 위 <b>초록색 "실제 센서 ○○Hz"</b>를 확인합니다. 빨간색이면 <b>중단</b>을 두 번 눌러 다시 시작합니다.',
+    '팔·손 자세는 지시하지 않습니다. 팔을 내리거나 두 손으로 잡는 등 눈에 띄는 행동은 설문 메모에 적습니다.',
+    '진행 중 질문에는 "편한 대로 하시면 돼요"로만 답합니다.',
+  ].filter(Boolean);
+  $('inExp').innerHTML = exp.map(s => `<li>${s}</li>`).join('');
+
   const steps = [
-    tilt && '처음 한 번은 아이폰이 "동작 및 방향" 접근을 묻습니다. 허용을 누르세요.',
-    tilt && '준비 3초: 평소 보는 자세로 가만히 있습니다. 이 자세가 기준이 됩니다.',
-    needCal && '캘리브레이션: 화면 지시에 따라 편한 만큼 6번 넘깁니다(밀기 3, 당기기 3). 이 사람에게 맞는 넘김 각도와 시간을 잽니다.',
-    `연습 ${prac}초: 지시대로 넘겨 봅니다. 통과 조건은 없습니다.`,
-    `본 과제 ${dur}초: 1~3초마다 ▼ 또는 ▲가 뜹니다. <b>최대한 빠르고 정확하게</b> 넘깁니다. ${tmo}초 안에 못 넘기면 실패로 기록하고 바로 다음 지시가 뜹니다.` + (regrip.length ? ` ${regrip.join('초, ')}초에는 "폰을 고쳐 잡으세요"가 3초 뜹니다.` : ''),
-    '끝나면 설문(작업 부담 6문항, 부위별 힘듦, 조작감, 메모)을 입력합니다.',
+    tilt && '준비 3초: 가만히 → 이 자세가 기준',
+    needCal && '맞춤: 편하게 6번 넘기기 → 이 사람의 넘김 각도·시간',
+    `연습 ${prac}초 (통과 조건 없음, 맞았는지 바로 알려 줌)`,
+    `본 과제 ${durText(dur)}: 1~3초마다 지시, ${tmo}초 안에 못 넘기면 실패` + (regrip.length ? `, ${regrip.map(x => durText(x)).join('·')} 지점에 고쳐 잡기 3초` : ''),
+    '설문 (참가자) + 관찰 메모 (실험자) → 결과 확인 → 쉬는 시간',
   ].filter(Boolean);
   $('inSteps').innerHTML = steps.map(s => `<li>${s}</li>`).join('');
   $('introGo').textContent = tilt ? '자세 잡았어요 · 센서 켜고 시작' : '자세 잡았어요 · 시작';
-  $('introNote').textContent = note; $('introNote').style.color = note ? 'var(--bad)' : '';
   $('introHome').textContent = part ? '처음 화면으로 (지금까지 한 조건은 저장돼 있어요)' : '처음 화면으로';
   show('intro'); window.scrollTo(0, 0);
 }
@@ -586,20 +786,38 @@ function sensorFail() {
 function showDone() {
   phase = 'done';
   const list = partSessions(part.pid);
-  $('dnWho').textContent = `P${part.pid} · ${handName()}`;
+  $('dnWho').textContent = `P${part.pid} · ${handName()} · 폰 ${phoneName()}`;
   $('dnTable').innerHTML = '<tr><th>조건</th><th>성공</th><th>실패</th><th>오작동</th><th>TLX</th></tr>' + part.plan.map(c => {
     const s = list.filter(x => sameCond(x, c)).pop();
-    return `<tr><td>${NAMES.posture[c.posture]} · ${NAMES.method[c.method]}</td><td>${s ? `${s.summary.hits}/${s.summary.cues}` : '–'}</td><td>${s ? s.summary.misses : '–'}</td><td>${s ? s.summary.falseFlips : '–'}</td><td>${s && s.survey ? s.survey.raw : '–'}</td></tr>`;
+    return `<tr><td>${NAMES.posture[c.posture]} · ${NAMES.method[c.method]}</td><td>${s ? `${s.summary.hits}/${s.summary.cues}` : '–'}</td><td>${s ? s.summary.misses : '–'}</td><td>${s ? s.summary.falseFlips : '–'}</td><td>${s && s.survey && s.survey.raw !== '' ? s.survey.raw : '–'}</td></tr>`;
   }).join('');
+  dnHomeArmed = false; $('dnHome').textContent = '처음 화면으로 (다음 참가자)';
+  renderExported();
   show('done'); window.scrollTo(0, 0);
 }
+// 참가자 파일을 저장했는지 폰에 표시해 둔다 (저장 안 하고 다음 참가자로 넘어가는 실수 방지)
+const exportedKey = pid => `tf.exported.P${pid}`;
+function renderExported() {
+  const at = store.get(exportedKey(part.pid), null);
+  $('dnNote').innerHTML = at ? `<b>저장함 ✓</b> ${at}. 노트북에서 CSV 3개가 열리는지 확인하세요.`
+    : '<b>아직 저장하지 않았어요.</b> 저장 버튼을 누르면 공유 창이 뜹니다. \'파일에 저장\'이나 AirDrop으로 옮기세요.';
+  $('dnNote').style.background = at ? 'color-mix(in srgb, var(--good) 14%, transparent)' : '';
+}
 function partRaws(pid) { return partSessions(pid).map(s => store.get('tf.raw.' + s.id, null) || s); }
-$('dnCsv').onclick = () => {
-  const raws = partRaws(part.pid), tag = `P${part.pid}_${today()}`;
-  saveFiles([{ name: `tiltflick_summary_${tag}.csv`, text: toCsv(CSV_HEAD, raws.map(summaryVals)), mime: 'text/csv' }, ...rawFiles(raws, tag)]);
+$('dnCsv').onclick = async () => {
+  const raws = partRaws(part.pid), tag = fileTag(part.pid);
+  const ok = await saveFiles([{ name: `tiltflick_summary_${tag}.csv`, text: toCsv(CSV_HEAD, raws.map(summaryVals)), mime: 'text/csv' }, ...rawFiles(raws, tag)]);
+  if (ok) { const d = new Date(); store.set(exportedKey(part.pid), `${today()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); renderExported(); }
 };
-$('dnJson').onclick = () => saveFile(`tiltflick_P${part.pid}_${today()}.json`, JSON.stringify(partRaws(part.pid)), 'application/json');
-$('dnHome').onclick = () => { part = null; $('pid').value = readPid() + 1; renderPlan(); show('setup'); };
+$('dnJson').onclick = () => saveFile(`tiltflick_${fileTag(part.pid)}.json`, JSON.stringify(partRaws(part.pid)), 'application/json');
+let dnHomeArmed = false;
+$('dnHome').onclick = () => {
+  if (!store.get(exportedKey(part.pid), null) && !dnHomeArmed) {
+    dnHomeArmed = true; $('dnHome').textContent = '아직 파일을 저장 안 했어요 · 그래도 나가려면 한 번 더';
+    setTimeout(() => { dnHomeArmed = false; $('dnHome').textContent = '처음 화면으로 (다음 참가자)'; }, 4000); return;
+  }
+  part = null; $('pid').value = readPid() + 1; renderPlan(); show('setup');
+};
 
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); phase = id === 'setup' ? 'setup' : phase; }
 
@@ -618,6 +836,16 @@ function flash(kind) { const f = $('flash'); f.className = 'flash ' + kind; f.st
 
 /* ---------- 메시지 ---------- */
 function msg(html) { $('msgInner').innerHTML = html; $('msg').hidden = false; }
+// 가운데 안내 카드: 제목 + 본문 + 버튼들 [{id, label, sec}]
+function panel(title, body, buttons = []) {
+  msg(`<div class="ttl">${title}</div>${body ? `<div>${body}</div>` : ''}` + buttons.map(b => `<button class="btn${b.sec ? ' sec' : ''}" id="${b.id}">${b.label}</button>`).join(''));
+}
+let toastTimer = null;
+function toast(text, kind) {
+  const el = $('toast'); el.textContent = text; el.className = 'toast ' + kind; el.style.opacity = 1;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = 0, 650);
+}
+function showLegend() { const l = $('legend'); l.innerHTML = legendHtml(cfg.method); l.hidden = false; l.classList.toggle('withGauge', !$('gauge').hidden); }
 function hideMsg() { $('msg').hidden = true; }
 
 /* ---------- 캘리브레이션 ---------- */
@@ -631,10 +859,12 @@ function makeEngine() {
   return new TC.TiltEngine(o);
 }
 // 1단계: 3초 가만히 → 기준 자세와 손떨림. 2단계(자세 블록의 첫 기울기 조건만): 편하게 넘기기 6번 → 개인 기준값
+const condLabel = () => cfg.step ? `조건 ${cfg.step}/6` : '예비';
 function startCalibration() {
   phase = 'calib';
-  $('hudLeft').textContent = '준비'; $('hudMid').textContent = NAMES.method[cfg.method];
-  msg(`<div>평소 보는 자세로 편하게 폰을 잡고<br><b>3초 동안 가만히</b> 있어 주세요</div><div class="count" id="cnt">3</div>`);
+  $('hudLeft').textContent = '준비'; $('hudMid').textContent = condLabel();
+  $('legend').hidden = true; $('tbarFill').style.width = '0';
+  panel('3초 동안 가만히', '평소 보는 자세로 편하게 폰을 잡고<br>움직이지 말아 주세요.<div class="count" id="cnt" style="margin-top:12px">3</div><div class="sub">이 자세가 기준이 됩니다</div>');
   engine = new TC.TiltEngine({ mode: 'fixed' });
   calib = { t0: now(), speeds: [], pitches: [] };
   const timer = setInterval(() => {
@@ -662,9 +892,9 @@ function startFlickCalibration() {
   calib.flicks = []; calib.i = 0;
   engine = new TC.TiltEngine(Object.assign({ mode: 'fixed' }, TC.CALIB_FLICK));
   if (simOn || lastR) engine.setReference(simOn ? simR() : lastR);
-  $('hudLeft').textContent = '캘리브레이션';
-  msg(`<div><b>편하게 넘겨 보세요</b><br>화면 위에 뜨는 방향대로 6번 넘깁니다.<br>빨리 할 필요 없이 <b>평소 편한 만큼</b> 기울였다 돌아오면 됩니다.<br><span class="muted">${howTo()}</span></div><button class="btn" id="goCal">시작</button>`);
-  $('goCal').onclick = () => { hideMsg(); nextCalCue(); };
+  $('hudLeft').textContent = '손에 맞추기';
+  panel('편하게 6번 넘겨 보세요', `<div class="fig">${figHtml(cfg.method)}</div>위에 뜨는 방향대로 넘깁니다.<br><b>빠를 필요 없이 평소 편한 만큼</b> 기울였다 돌아오면 돼요.<div class="sub" style="margin-top:6px">이 사람에게 맞는 넘김 각도와 시간을 잽니다</div>`, [{ id: 'goCal', label: '시작' }]);
+  $('goCal').onclick = () => { hideMsg(); showLegend(); nextCalCue(); };
 }
 function nextCalCue() {
   if (calib.i >= CAL_DIRS.length) return endFlickCalibration();
@@ -677,13 +907,13 @@ function onCalFlip(e) {
   if (!calib || !calib.cue || !$('msg').hidden) return;
   const pushIsNext = cfg.mapping === 'pushNext';
   const dir = (e.sign < 0) === pushIsNext ? 'next' : 'prev';
-  if (dir !== calib.cue.dir) return; // 반대 방향은 무시하고 다시 기다림
+  if (dir !== calib.cue.dir) { toast('반대 방향이에요', 'bad'); return; } // 반대 방향은 세지 않고 다시 기다림
   calib.flicks.push({ dir, peak: +e.peak.toFixed(1), dur: Math.round(e.dur) });
-  flash('ok'); moveBall(dir); $('cue').hidden = true; calib.cue = null; calib.i++;
+  flash('ok'); toast('좋아요', 'ok'); moveBall(dir); $('cue').hidden = true; calib.cue = null; calib.i++;
   setTimeout(() => { if (phase === 'calflick') nextCalCue(); }, 700);
 }
 function calTimeoutCheck(t) { // 한 번에 8초 넘게 안 되면 그 회차는 건너뜀
-  if (calib && calib.cue && t - calib.cue.t > 8000) { calib.flicks.push({ dir: calib.cue.dir, skipped: true }); $('cue').hidden = true; calib.cue = null; calib.i++; flash('bad'); setTimeout(() => { if (phase === 'calflick') nextCalCue(); }, 500); }
+  if (calib && calib.cue && t - calib.cue.t > 8000) { calib.flicks.push({ dir: calib.cue.dir, skipped: true }); $('cue').hidden = true; calib.cue = null; calib.i++; flash('bad'); toast('넘어갈게요', 'bad'); setTimeout(() => { if (phase === 'calflick') nextCalCue(); }, 500); }
 }
 function endFlickCalibration() {
   const got = TC.thresholdsFromFlicks(calib.flicks, cfg.calK, cfg.calW);
@@ -696,11 +926,12 @@ function finishCalibration(showValues) {
   engine = makeEngine();
   engine.o.stillSpeed = calib.stillSpeed;
   if (simOn || lastR) engine.setReference(simOn ? simR() : lastR);
-  const words = thr.source === 'default' ? `편한 넘김을 3번 이상 잡지 못해 기본값(${thr.T}°, ${thr.W}ms)을 씁니다.`
-    : `이 사람의 기준: <b>${thr.T}°</b> 넘게 기울였다가 <b>${(thr.W / 1000).toFixed(2)}초</b> 안에 돌아오면 넘김`;
   if (showValues) {
-    phase = 'calib';
-    msg(`<div><b>캘리브레이션 끝</b><br>${words}</div><button class="btn" id="goAfterCal">연습으로</button>`);
+    phase = 'calib'; $('cue').hidden = true;
+    const words = thr.source === 'default'
+      ? `<span style="color:#ffb86b">편한 넘김을 3번 이상 잡지 못해 기본값(${thr.T}°, ${(thr.W / 1000).toFixed(2)}초)을 씁니다.</span><div class="sub">실험자: 넘기는 법을 다시 설명하고 결과 화면 메모에 남기세요</div>`
+      : `손에 맞췄어요.<div class="sub" style="margin-top:6px">실험자용: ${thr.T}° 넘게 기울였다가 ${(thr.W / 1000).toFixed(2)}초 안에 돌아오면 넘김</div>`;
+    panel('맞추기 끝', words, [{ id: 'goAfterCal', label: '다음: 연습' }]);
     $('goAfterCal').onclick = () => startPractice();
   } else startPractice();
 }
@@ -711,17 +942,13 @@ function newRun(kind) {
     cueSeq: 0, lastDirs: [], regripIdx: 0, regripUntil: -1, lastRegripAt: -1e9, lastSample: 0, done: false, started: false };
 }
 function startPractice() {
-  phase = 'practice'; hideMsg(); $('cue').hidden = true;
+  phase = 'practice'; hideMsg(); $('cue').hidden = true; resetBall();
   run = newRun('practice');
-  $('hudLeft').textContent = '연습';
+  $('hudLeft').textContent = '연습'; $('hudMid').textContent = condLabel();
   $('gauge').hidden = cfg.method === 'thumb';
-  msg(`<div><b>연습 ${cfg.practiceSec}초</b><br>위에 뜨는 방향대로 넘겨 보세요.<br>${howTo()}<br><span class="muted">통과 조건은 없습니다. 감을 익히는 시간이에요.</span></div><button class="btn" id="goPractice">연습 시작</button>`);
+  $('tbarFill').style.width = '0'; showLegend();
+  panel(`연습 ${cfg.practiceSec}초`, `<div class="fig">${figHtml(cfg.method)}</div>위에 뜨는 방향대로 넘겨 보세요.<br>맞히면 공이 그 방향으로 한 칸 움직여요.<div class="sub" style="margin-top:6px">통과 조건은 없어요. 감을 익히는 시간이에요.</div>`, [{ id: 'goPractice', label: '연습 시작' }]);
   $('goPractice').onclick = () => { hideMsg(); run.t0 = now(); run.nextCueAt = now() + 1000; run.started = true; };
-}
-function howTo() {
-  if (cfg.method === 'thumb') return '<b>▼ 다음</b> = 엄지로 위로 쓸기, <b>▲ 이전</b> = 아래로 쓸기';
-  const push = cfg.mapping === 'pushNext';
-  return `<b>▼ 다음</b> = 위쪽 끝을 ${push ? '바깥으로' : '얼굴 쪽으로'} 탁, <b>▲ 이전</b> = ${push ? '얼굴 쪽으로' : '바깥으로'} 탁`;
 }
 function startTrial() {
   phase = 'trial'; hideMsg(); $('cue').hidden = true; resetBall();
@@ -729,11 +956,16 @@ function startTrial() {
   if (engine) { engine.setReference(simOn ? simR() : (lastR || simR())); engine.rebaseCount = 0; }
   $('gauge').hidden = !(cfg.showGauge && cfg.method !== 'thumb');
   $('hudLeft').textContent = '본 과제';
+  $('tbarFill').style.width = '0'; showLegend();
+  toast('시작!', 'ok');
   beep(660, 120);
 }
-// 지시 표시: ▼ 다음 / ▲ 이전
+// 지시 표시: ▼ 다음(파랑) / ▲ 이전(노랑). 맞추기·연습 때만 동작 힌트를 같이 보여 줌
 function showCue(dir) {
-  const c = $('cue'); c.textContent = dir === 'next' ? '▼ 다음' : '▲ 이전'; c.className = 'cue' + (dir === 'prev' ? ' prev' : ''); c.hidden = false;
+  const c = $('cue');
+  const hint = phase === 'calflick' || phase === 'practice' ? actionText(dir, cfg.method) : '';
+  c.innerHTML = `<span class="lbl">${dir === 'next' ? '▼ 다음' : '▲ 이전'}</span>${hint ? `<small class="hint">${hint}</small>` : ''}`;
+  c.className = 'cue ' + dir; c.hidden = false;
 }
 // 방향은 반반, 같은 방향이 3번 연속 나오지 않게
 function pickDir() {
@@ -776,11 +1008,12 @@ function tick() {
   if (phase === 'trial' && run.regripIdx < cfg.regripAt.length && rt >= cfg.regripAt[run.regripIdx] * 1000) {
     run.regripIdx++; run.regripUntil = t + 3000; run.lastRegripAt = t;
     log('regrip_prompt', {});
-    $('regrip').hidden = false; beep(520, 250);
+    $('regrip').hidden = false; $('regripN').textContent = 3; beep(520, 250);
     if (run.cue) { log('cue_cancel', { cue: run.cue.id }); run.cue = null; $('cue').hidden = true; }
     run.nextCueAt = t + 3000 + 1000;
   }
   if (run.regripUntil > 0 && t > run.regripUntil) { $('regrip').hidden = true; run.regripUntil = -1; }
+  else if (run.regripUntil > 0) $('regripN').textContent = Math.max(1, Math.ceil((run.regripUntil - t) / 1000));
 
   // 시행: 지시 → 제한 시간 안에 넘김(성공/잘못) 또는 실패 → 1~3초 뒤 다음 지시
   const total = phase === 'trial' ? cfg.duration : cfg.practiceSec;
@@ -794,19 +1027,22 @@ function tick() {
   if (run.cue && t - run.cue.t > cfg.cueTimeout) {
     log('miss', { cue: run.cue.id, dir: run.cue.dir });
     run.cue = null; $('cue').hidden = true; flash('bad');
+    if (phase === 'practice') toast('시간 초과', 'bad');
     scheduleCue(t);
   }
 
   // 시간 표시·종료
   $('hudMid').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+  $('tbarFill').style.width = Math.min(100, rt / 10 / total) + '%';
   if (phase === 'trial') {
     if (left <= 0 && !run.done) { run.done = true; endTrial(); }
   } else if (phase === 'practice' && left <= 0 && !run.offered) {
     run.offered = true; run.cue = null; $('cue').hidden = true;
     const hits = run.events.filter(e => e.cls === 'hit').length, cues = run.events.filter(e => e.type === 'cue').length;
-    msg(`<div><b>연습 끝</b><br>${cues}번 중 ${hits}번 맞혔어요.<br>준비되면 본 과제를 시작하세요 (${cfg.duration}초)<br><span class="muted">최대한 빠르고 정확하게 넘겨 주세요.</span></div><button class="btn" id="goTrial">본 과제 시작</button><button class="btn sec" id="morePractice">조금 더 연습</button>`);
+    panel('연습 끝', `${cues}번 중 <b>${hits}번</b> 맞혔어요.<br><br>이제 본 과제를 <b>${durText(cfg.duration)}</b> 동안 합니다.<br><b>최대한 빠르고 정확하게</b> 넘겨 주세요.<div class="sub" style="margin-top:8px">본 과제에서는 맞았는지 글자로 알려 주지 않아요. 틀리거나 놓쳐도 계속하세요.</div>`,
+      [{ id: 'goTrial', label: '본 과제 시작' }, { id: 'morePractice', label: '조금 더 연습', sec: true }]);
     $('goTrial').onclick = startTrial;
-    $('morePractice').onclick = () => { hideMsg(); run = newRun('practice'); run.started = true; resetBall(); };
+    $('morePractice').onclick = () => { hideMsg(); run = newRun('practice'); run.started = true; resetBall(); $('tbarFill').style.width = '0'; };
   }
 }
 // 센서가 없을 때(엄지 조건, 시뮬레이터)도 화면 시계는 돌아가야 함
@@ -838,6 +1074,8 @@ function doFlip(dir, source, extra = {}) {
   log('flip', data);
   if (cls === 'hit') { flash('ok'); run.cue = null; $('cue').hidden = true; scheduleCue(t); }
   else { flash('bad'); if (cls === 'wrong') { run.cue = null; $('cue').hidden = true; scheduleCue(t); } }
+  // 연습 때만 글자로 알려 줌 (본 과제는 색 깜빡임만, 모든 조건 같음)
+  if (phase === 'practice') toast(cls === 'hit' ? '좋아요' : cls === 'wrong' ? '반대 방향' : '지시 없이 넘어감', cls === 'hit' ? 'ok' : 'bad');
   moveBall(dir);
 }
 
@@ -896,7 +1134,7 @@ function windowStats(ev, a, b) {
 let current = null;
 function endTrial() {
   beep(440, 300);
-  $('cue').hidden = true; $('regrip').hidden = true; stopSim();
+  $('cue').hidden = true; $('regrip').hidden = true; $('legend').hidden = true; stopSim();
   const id = `${cfg.mode === 'pilot' ? 'pilot_' : ''}P${cfg.pid}_${cfg.step ? cfg.step + '_' : ''}${cfg.posture}_${cfg.method}_${Date.now().toString(36)}`;
   current = {
     id, meta: { pid: cfg.pid, hand: cfg.hand, mode: cfg.mode, step: cfg.step, posture: cfg.posture, method: cfg.method, mapping: cfg.mapping, start: run.wall, duration: cfg.duration,
@@ -905,35 +1143,70 @@ function endTrial() {
       calib: calib && cfg.method !== 'thumb' ? { stillSpeed: +calib.stillSpeed.toFixed(2), tremorSd: calib.tremorSd } : null,
       sim: simOn, sensor: cfg.method === 'thumb' ? 'none' : simOn ? 'simulated' : 'device',
       sensorHz: cfg.method !== 'thumb' && !simOn ? +((run.sensorN || 0) / cfg.duration).toFixed(1) : null,
+      phone: phoneName(), screen: DEVICE.screen, os: DEVICE.os,
       ua: navigator.userAgent },
     summary: summarize(Object.assign(run, { durationMs: cfg.duration * 1000 })), events: run.events,
     samplesHeader: ['t_ms', 'pitch', 'roll', 'speed', 'state'], samples: run.samples,
   };
-  phase = 'survey'; run = null; buildSurvey(); show('survey');
+  phase = 'ended'; run = null; $('tbarFill').style.width = '100%';
+  panel('끝났어요!', '수고하셨어요. 폰을 편하게 내려놓으세요.<br>이제 방금 방식에 대한 짧은 설문에 답해 주세요.', [{ id: 'goSurvey', label: '설문으로' }]);
+  $('goSurvey').onclick = () => { hideMsg(); phase = 'survey'; buildSurvey(); show('survey'); window.scrollTo(0, 0); };
 }
 
 /* ---------- 설문 ---------- */
-const TLX = [['mental', '정신적 요구', '낮음', '높음'], ['physical', '신체적 요구', '낮음', '높음'], ['temporal', '시간적 압박', '낮음', '높음'],
-             ['performance', '수행 (잘 해냈나)', '완벽', '실패'], ['effort', '노력', '적음', '많음'], ['frustration', '좌절감', '낮음', '높음']];
+// NASA-TLX 6문항: 이름, 쉬운 설명, 왼쪽 끝, 오른쪽 끝
+const TLX = [
+  ['mental', '정신적 요구', '생각하고 집중해야 했던 정도', '낮음', '높음'],
+  ['physical', '신체적 요구', '손·손목·팔을 써야 했던 정도', '낮음', '높음'],
+  ['temporal', '시간적 압박', '서둘러야 한다고 느낀 정도', '낮음', '높음'],
+  ['performance', '수행', '스스로 얼마나 잘 해냈다고 생각하나요 (왼쪽이 잘함)', '완벽', '실패'],
+  ['effort', '노력', '그만큼 해내려고 애쓴 정도', '적음', '많음'],
+  ['frustration', '좌절감', '짜증·스트레스·불안을 느낀 정도', '낮음', '높음'],
+];
 const BORG = [['wrist', '손목'], ['thumb', '엄지'], ['arm', '팔·어깨']];
+// 안 건드린 문항은 빈칸으로 남겨, 실제로 고른 50점·0점과 구분한다
+const touched = {};
+// 답을 하나라도 바꾸면 '빈칸 그대로 저장'을 풀어, 참가자가 저장을 두 번 눌러 빈칸이 저장되는 일을 막는다
+function svDisarm() { if (!svArmed) return; svArmed = false; $('svSave').textContent = '저장하고 결과 보기'; }
 function buildSurvey() {
+  for (const k in touched) delete touched[k];
   $('svCond').textContent = `${cfg.mode === 'pilot' ? '예비 · ' : ''}P${cfg.pid}${cfg.step ? ` · ${cfg.step}/6` : ''} · ${NAMES.posture[cfg.posture]} · ${NAMES.method[cfg.method]}`;
-  $('tlxBox').innerHTML = '<h2>작업 부담 (NASA-TLX, 0–100)</h2>' + TLX.map(([k, n, a, b]) =>
-    `<div class="tlx"><label for="tlx-${k}">${n}: <output id="o-${k}">50</output></label><input type="range" id="tlx-${k}" min="0" max="100" step="5" value="50"><div class="ends"><span>${a}</span><span>${b}</span></div></div>`).join('');
-  TLX.forEach(([k]) => { $('tlx-' + k).oninput = e => $('o-' + k).textContent = e.target.value; });
-  // 부위별 힘듦 (Borg CR10 0~10). 처음엔 값이 없음(–)으로 두어 안 건드린 걸 구분
+  $('tlxBox').innerHTML = '<h2>작업 부담 (0–100)</h2><p class="muted">막대를 눌러 고르세요. 고르지 않은 문항은 빨간 글씨로 보여요.</p>' + TLX.map(([k, n, d, a, b]) =>
+    `<div class="tlx unset" id="w-${k}"><div class="tlxh"><b>${n}</b><output id="o-${k}">고르세요</output></div><p class="muted">${d}</p><input type="range" id="tlx-${k}" min="0" max="100" step="5" value="50" aria-label="${n}"><div class="ends"><span>${a}</span><span>${b}</span></div></div>`).join('');
+  TLX.forEach(([k]) => {
+    const el = $('tlx-' + k), mark = () => { touched[k] = true; svDisarm(); $('w-' + k).classList.remove('unset', 'miss'); $('o-' + k).textContent = el.value; };
+    el.oninput = mark; el.onchange = mark; el.addEventListener('pointerdown', mark);
+  });
+  // 부위별 힘듦 (Borg CR10 0~10): 버튼으로 고름
   $('borgBox').innerHTML = '<h2>지금 몸이 얼마나 힘든가요 (0–10)</h2><p class="muted">0 전혀 힘들지 않음 · 3 보통 · 5 힘듦 · 7 매우 힘듦 · 10 극도로 힘듦</p>' + BORG.map(([k, n]) =>
-    `<div class="tlx"><label for="borg-${k}">${n}: <output id="ob-${k}">–</output></label><input type="range" id="borg-${k}" min="0" max="10" step="1" value="0" data-touched="0"></div>`).join('');
-  BORG.forEach(([k]) => { $('borg-' + k).oninput = e => { e.target.dataset.touched = '1'; $('ob-' + k).textContent = e.target.value; }; });
+    `<div class="tlx" id="w-borg_${k}"><div class="tlxh"><b>${n}</b><output id="ob-${k}">–</output></div><div class="seg scale11">${[...Array(11).keys()].map(v => `<input type="radio" name="borg-${k}" id="borg-${k}-${v}" value="${v}"><label for="borg-${k}-${v}">${v}</label>`).join('')}</div></div>`).join('');
+  BORG.forEach(([k]) => document.querySelectorAll(`input[name=borg-${k}]`).forEach(el => el.onchange = () => { $('ob-' + k).textContent = el.value; $('w-borg_' + k).classList.remove('miss'); svDisarm(); }));
   $('likert').innerHTML = [1,2,3,4,5,6,7].map(n => `<input type="radio" name="feel" id="feel${n}" value="${n}"><label for="feel${n}">${n}</label>`).join('');
-  $('memo').value = '';
+  document.querySelectorAll('input[name=feel]').forEach(el => el.onchange = () => { $('feelBox').classList.remove('miss'); svDisarm(); });
+  $('memo').value = ''; $('svWarn').hidden = true; svArmed = false;
 }
+let svArmed = false;
 $('svSave').onclick = () => {
-  const s = {}; TLX.forEach(([k]) => s[k] = +$('tlx-' + k).value);
-  s.raw = +(TLX.reduce((a, [k]) => a + s[k], 0) / 6).toFixed(1);
+  const s = {};
+  TLX.forEach(([k]) => s[k] = touched[k] ? +$('tlx-' + k).value : '');
+  s.raw = TLX.every(([k]) => s[k] !== '') ? +(TLX.reduce((a, [k]) => a + s[k], 0) / 6).toFixed(1) : '';
   const f = document.querySelector('input[name=feel]:checked'); s.feel = f ? +f.value : '';
-  BORG.forEach(([k]) => { const el = $('borg-' + k); s['borg_' + k] = el.dataset.touched === '1' ? +el.value : ''; });
+  BORG.forEach(([k]) => { const el = document.querySelector(`input[name=borg-${k}]:checked`); s['borg_' + k] = el ? +el.value : ''; });
   s.memo = $('memo').value;
+  // 빈 문항 확인: 처음 누르면 알려 주고, 실험자가 한 번 더 누르면 빈칸 그대로 저장
+  const missing = [...TLX.filter(([k]) => s[k] === '').map(([k, n]) => [`w-${k}`, n]), ...BORG.filter(([k]) => s['borg_' + k] === '').map(([k, n]) => [`w-borg_${k}`, `힘듦(${n})`]), ...(s.feel === '' ? [['feelBox', '조작감']] : [])];
+  if (missing.length && !svArmed) {
+    missing.forEach(([id]) => $(id).classList.add('miss'));
+    $('svWarn').hidden = false;
+    $('svWarn').innerHTML = `<b>아직 안 고른 문항 ${missing.length}개:</b> ${missing.map(m => m[1]).join(', ')}<br><span class="muted">참가자가 답하지 않겠다고 하면 실험자가 한 번 더 눌러 빈칸으로 저장할 수 있어요.</span>`;
+    svArmed = true; $('svSave').textContent = '빈칸 그대로 저장 (실험자)';
+    $(missing[0][0]).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(svDisarm, 6000);
+    return;
+  }
+  svArmed = false; $('svSave').textContent = '저장하고 결과 보기';
+  if (current.saved) return showResult(); // 두 번 눌러도 한 번만 저장
+  current.saved = true;
   current.survey = s;
   const list = store.get('tf.sessions', []);
   list.push({ id: current.id, meta: current.meta, summary: current.summary, survey: s });
@@ -942,10 +1215,23 @@ $('svSave').onclick = () => {
   renderHist(); renderPlan(); showResult();
 };
 
-/* ---------- 결과 ---------- */
+/* ---------- 결과 (실험자용) ---------- */
+// 실험자가 바로 알아채야 할 것: 센서 문제, 기본값 사용, 시행 수 부족, 이해 못 한 듯한 낮은 성공률, 빈 설문
+function resultWarnings(cur) {
+  const m = cur.meta, u = cur.summary, sv = cur.survey || {}, w = [];
+  const tilt = m.method !== 'thumb';
+  if (tilt && m.sensor === 'device' && m.sensorHz < 30) w.push(`센서 값이 초당 ${m.sensorHz}번뿐이었어요 (보통 60). 저전력 모드·다른 앱을 확인하세요.`);
+  if (tilt && m.method !== 'gravity' && m.thr && m.thr.source === 'default') w.push('맞추기(6번 넘기기)가 실패해 기본값을 썼어요. 메모에 남기세요.');
+  const expect = Math.round(m.duration / ((cfg.gapMin + cfg.gapMax) / 2 + 1));
+  if (u.cues < expect * 0.6) w.push(`시행 수가 ${u.cues}번으로 적어요 (보통 ${expect}번 안팎).`);
+  if (u.cues && u.hits / u.cues < 0.5) w.push(`성공률이 ${Math.round(u.hits / u.cues * 100)}%예요. 넘기는 방향을 이해했는지 확인하고 메모에 남기세요.`);
+  const blanks = [...TLX.map(t => t[0]), 'borg_wrist', 'borg_thumb', 'borg_arm', 'feel'].filter(k => sv[k] === '' || sv[k] === undefined).length;
+  if (blanks) w.push(`설문 빈칸이 ${blanks}개 있어요.`);
+  return w;
+}
 function showResult() {
   const u = current.summary;
-  $('rsCond').textContent = `P${current.meta.pid} · ${NAMES.posture[current.meta.posture]} · ${NAMES.method[current.meta.method]}${current.meta.sim ? ' · 시뮬레이터' : ''}`;
+  $('rsCond').textContent = `P${current.meta.pid} · ${NAMES.posture[current.meta.posture]} · ${NAMES.method[current.meta.method]} · 폰 ${current.meta.phone || ''}${current.meta.sim ? ' · 시뮬레이터' : ''}`;
   const m = current.meta;
   const sensorText = m.sensor === 'none' ? '사용 안 함 (엄지)' : m.sensor === 'simulated' ? '가상 — 실험 데이터 아님' : `실제 센서 평균 ${m.sensorHz}Hz`;
   const pct = (a, b) => b ? `${Math.round(a / b * 100)}%` : '–';
@@ -956,9 +1242,12 @@ function showResult() {
     ['반응 시간 평균', u.rtMean ? u.rtMean + ' ms' : '–'],
     ['첫 1분 → 마지막 1분 성공률', u.first ? `${pct(u.first.hits, u.first.cues)} → ${pct(u.last.hits, u.last.cues)}` : '–'],
     ['첫 1분 → 마지막 1분 반응 시간', u.first && u.first.rt && u.last.rt ? `${u.first.rt} → ${u.last.rt} ms` : '–'],
-    ['NASA-TLX 평균', sv.raw], ['힘듦 손목 · 엄지 · 팔', [sv.borg_wrist, sv.borg_thumb, sv.borg_arm].map(v => v === '' || v === undefined ? '–' : v).join(' · ')], ['조작감 (1–7)', sv.feel || '–']];
+    ['NASA-TLX 평균', sv.raw === '' ? '– (빈칸 있음)' : sv.raw], ['힘듦 손목 · 엄지 · 팔', [sv.borg_wrist, sv.borg_thumb, sv.borg_arm].map(v => v === '' || v === undefined ? '–' : v).join(' · ')], ['조작감 (1–7)', sv.feel || '–']];
   $('rsKv').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-  if (part) { const nx = nextStep(part.pid); $('rsNext').textContent = nx < 0 ? '6개 조건 끝 · 마무리 화면으로' : `다음 조건으로 (${nx + 1}/6)`; }
+  const w = resultWarnings(current);
+  $('rsWarn').hidden = !w.length;
+  $('rsWarn').innerHTML = w.length ? `<b>확인할 것</b><ul class="warnlist">${w.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
+  if (part) { const nx = nextStep(part.pid); $('rsNext').textContent = nx < 0 ? '6개 조건 끝 · 마무리 화면으로' : `쉬는 시간 → 다음 조건 (${nx + 1}/6)`; }
   else $('rsNext').textContent = '처음 화면으로';
   phase = 'result'; show('result'); window.scrollTo(0, 0);
 }
@@ -981,7 +1270,10 @@ function startRest(nx) {
   phase = 'rest';
   const c = part.plan[nx], end = now() + cfg.restSec * 1000;
   $('rsWho').textContent = `P${part.pid} · ${nx} / 6 조건 끝`;
-  $('restNext').textContent = `다음: ${NAMES.posture[c.posture]} · ${NAMES.method[c.method]}`;
+  $('restNext').textContent = `다음 조건 (${nx + 1}/6): ${NAMES.posture[c.posture]} · ${NAMES.method[c.method]}`;
+  const pv = part.plan[nx - 1], changed = pv && pv.posture !== c.posture;
+  $('restChange').hidden = !changed;
+  if (changed) $('restChange').innerHTML = `<b>자세가 바뀝니다:</b> ${NAMES.posture[pv.posture]} → ${NAMES.posture[c.posture]}. 쉬는 동안 자리를 옮겨 주세요.`;
   $('restSkip').textContent = '휴식 건너뛰고 다음 조건 안내로';
   const draw = () => {
     const left = Math.max(0, Math.ceil((end - now()) / 1000));
