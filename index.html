@@ -134,10 +134,6 @@ details summary { cursor: pointer; font-weight: 600; }
 .fig svg { width: 100%; height: auto; display: block; max-width: 380px; margin: 0 auto; }
 .fig .nx { stroke: var(--next); } .fig .pv { stroke: var(--prev); }
 .fig text.nx, .fig marker .nx { fill: var(--next); stroke: none; } .fig text.pv { fill: var(--prev-ink); stroke: none; } .fig marker .pv, .center-msg .fig text.pv { fill: var(--prev); stroke: none; }
-.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.checks label { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 15px; cursor: pointer; }
-.checks input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--good); }
-.checks small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .warnlist { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 
 /* 컴퓨터에서 센서 없이 시험할 때 */
@@ -262,16 +258,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 32px; }
 </section>
 
 <!-- ================= 1-1. 조건 안내 (조건마다, 시작 전) ================= -->
-<section class="screen" id="check">
-  <div class="wrap">
-    <div><p class="muted" id="ckWho"></p><h1>시작 전 점검</h1><p class="muted" style="margin-top:4px">참가자마다 폰과 환경을 똑같이 맞추기 위한 확인입니다. 모두 체크해야 시작할 수 있어요.</p></div>
-    <div class="card"><h2>폰</h2><ul class="checks" id="ckPhone"></ul></div>
-    <div class="card"><h2>참가자</h2><ul class="checks" id="ckPerson"></ul></div>
-    <button class="btn" id="ckGo" disabled>모두 확인했어요 · 첫 조건 안내로</button>
-    <button class="btn sec" id="ckBack">처음 화면으로</button>
-  </div>
-</section>
-
 <section class="screen" id="intro">
   <div class="wrap">
     <div class="prog6" id="inProg"></div>
@@ -663,37 +649,9 @@ function howToFor(method) {
 const handName = () => (part ? part.hand : $('hand').value) === 'L' ? '왼손' : '오른손';
 const durText = s => s % 60 === 0 ? `${s / 60}분` : `${s}초`;
 
-/* ---------- 시작 전 점검 (참가자 처음 시작할 때) ---------- */
-const CHECK_PHONE = [
-  ['케이스·그립톡을 뺐어요', '모든 참가자가 같은 무게의 폰을 쓰도록'],
-  ['화면 세로 고정을 켰어요', '제어 센터의 자물쇠 아이콘'],
-  ['방해 금지 모드를 켰어요', '실험 중 알림이 뜨지 않게'],
-  ['무음 모드를 끄고 소리를 중간 이상으로 했어요', '시작·끝·고쳐 잡기 소리가 들리게'],
-  ['자동 잠금을 \'안 함\'으로 했어요', '설정 > 디스플레이 및 밝기 > 자동 잠금'],
-  ['저전력 모드를 껐고 배터리가 30% 이상이에요', '저전력 모드는 센서·화면 속도를 늦출 수 있음'],
-];
-const checkPerson = () => [
-  ['동의서를 받았어요', ''],
-  [`잡는 손을 확인했어요: ${handName()}`, '틀리면 처음 화면에서 바꾸세요'],
-  ['진행을 안내했어요', '조건 6개, 조건마다 약 5분 + 쉬는 시간 2분, 모두 약 1시간'],
-  ['자세 준비물이 있어요', '의자, 매트, 베개'],
-];
-function showCheck() {
-  phase = 'check';
-  $('ckWho').textContent = `P${part.pid} · ${handName()} · 폰 ${phoneName()}`;
-  const li = (list, pre) => list.map(([t, s], i) => `<li><label><input type="checkbox" id="${pre}${i}"><span>${t}${s ? `<small>${s}</small>` : ''}</span></label></li>`).join('');
-  $('ckPhone').innerHTML = li(CHECK_PHONE, 'ckp'); $('ckPerson').innerHTML = li(checkPerson(), 'ckq');
-  const boxes = () => [...document.querySelectorAll('#check input[type=checkbox]')];
-  const upd = () => { const n = boxes().filter(b => !b.checked).length; $('ckGo').disabled = n > 0; $('ckGo').textContent = n ? `${n}개 남음` : '모두 확인했어요 · 첫 조건 안내로'; };
-  boxes().forEach(b => b.onchange = upd); upd();
-  show('check'); window.scrollTo(0, 0);
-}
-$('ckGo').onclick = () => goNext();
-$('ckBack').onclick = () => { part = null; renderPlan(); show('setup'); };
-
 $('partStart').onclick = () => {
   const pid = readPid(); part = { pid, hand: $('hand').value, plan: planFor(pid) };
-  if (nextStep(pid) === 0) showCheck(); else goNext();
+  goNext();
 };
 $('pilotStart').onclick = () => { part = null; showIntro({ posture: radio('posture'), method: radio('method'), step: null }); };
 function goNext() { const i = nextStep(part.pid); if (i < 0) return showDone(); showIntro(Object.assign({ step: i }, part.plan[i])); }
