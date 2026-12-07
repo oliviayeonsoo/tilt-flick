@@ -602,7 +602,7 @@ const POSTURE_SAY = {
 // 방향 문구: 기울기 방향 설정(당기면 다음 / 밀면 다음)을 따른다
 const pullIsNext = () => (cfg && phase !== 'intro' && phase !== 'setup' ? cfg.mapping : radio('mapping')) !== 'pushNext';
 function actionText(dir, method) {
-  if (method === 'thumb') return dir === 'next' ? '위로 쓸기' : '아래로 쓸기';
+  if (method === 'thumb') return dir === 'next' ? '아래로 쓸기' : '위로 쓸기';
   return (dir === 'next') === pullIsNext() ? '얼굴 쪽으로 탁' : '바깥으로 탁';
 }
 function legendHtml(method) {
@@ -613,15 +613,15 @@ let figSeq = 0;
 function figHtml(method) {
   const u = 'f' + (++figSeq); // 같은 그림이 화면에 두 번 있어도 화살표 머리가 보이게 id를 매번 다르게
   const M = (id, cls) => `<marker id="${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="${cls}"/></marker>`;
-  if (method === 'thumb') return `<svg viewBox="0 0 340 200" role="img" aria-label="엄지로 위로 쓸면 다음, 아래로 쓸면 이전">
+  if (method === 'thumb') return `<svg viewBox="0 0 340 200" role="img" aria-label="엄지로 아래로 쓸면 다음, 위로 쓸면 이전">
     <defs>${M(u + 'a', 'nx')}${M(u + 'b', 'pv')}</defs>
     <rect x="125" y="8" width="90" height="184" rx="16" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".7"/>
-    <line x1="152" y1="150" x2="152" y2="58" class="nx" stroke-width="6" stroke-linecap="round" marker-end="url(#${u}a)"/>
-    <line x1="188" y1="58" x2="188" y2="150" class="pv" stroke-width="6" stroke-linecap="round" marker-end="url(#${u}b)"/>
+    <line x1="152" y1="58" x2="152" y2="150" class="nx" stroke-width="6" stroke-linecap="round" marker-end="url(#${u}a)"/>
+    <line x1="188" y1="150" x2="188" y2="58" class="pv" stroke-width="6" stroke-linecap="round" marker-end="url(#${u}b)"/>
     <text x="62" y="92" text-anchor="middle" font-size="20" font-weight="800" class="nx" stroke="none">▼ 다음</text>
-    <text x="62" y="116" text-anchor="middle" font-size="15" fill="currentColor">위로 쓸기</text>
+    <text x="62" y="116" text-anchor="middle" font-size="15" fill="currentColor">아래로 쓸기</text>
     <text x="278" y="92" text-anchor="middle" font-size="20" font-weight="800" class="pv" stroke="none">▲ 이전</text>
-    <text x="278" y="116" text-anchor="middle" font-size="15" fill="currentColor">아래로 쓸기</text></svg>`;
+    <text x="278" y="116" text-anchor="middle" font-size="15" fill="currentColor">위로 쓸기</text></svg>`;
   const pull = pullIsNext();
   const L = pull ? ['nx', '▼ 다음', '얼굴 쪽으로'] : ['pv', '▲ 이전', '얼굴 쪽으로'];
   const R = pull ? ['pv', '▲ 이전', '바깥으로'] : ['nx', '▼ 다음', '바깥으로'];
@@ -682,7 +682,7 @@ function showIntro(c, note = '') {
     say.push(`이번에는 <b>폰을 기울여서</b> 넘깁니다. 화면 위에 <b>‘▼ 다음’</b>이 뜨면 폰 위쪽 끝을 <b>${actionText('next', c.method).replace(' 탁', '')} 탁</b> 기울였다가 바로 돌아오고, <b>‘▲ 이전’</b>이 뜨면 <b>${actionText('prev', c.method).replace(' 탁', '')} 탁</b> 기울였다가 돌아오세요. 기울인 채로 있으면 넘어가지 않아요.`);
     say.push(needCal ? '먼저 3초 동안 가만히 있고, 화면 지시대로 편하게 6번 넘겨서 손에 맞게 맞춥니다.' : '먼저 3초 동안 가만히 있어 주세요.');
   } else {
-    say.push('이번에는 <b>엄지로</b> 넘깁니다. 화면 위에 <b>‘▼ 다음’</b>이 뜨면 화면을 <b>위로</b> 쓸고, <b>‘▲ 이전’</b>이 뜨면 <b>아래로</b> 쓸어 주세요. 숏폼 넘기는 것과 같아요.');
+    say.push('이번에는 <b>엄지로</b> 넘깁니다. 화면 위에 <b>‘▼ 다음’</b>이 뜨면 화면을 <b>아래로</b> 쓸고, <b>‘▲ 이전’</b>이 뜨면 <b>위로</b> 쓸어 주세요. 화살표 방향대로 쓸면 돼요.');
   }
   say.push(`${prac}초 연습한 다음, ${durText(dur)} 동안 <b>최대한 빠르고 정확하게</b> 넘겨 주세요. 틀리거나 놓쳐도 바로 다음 지시가 나오니 계속하시면 돼요.`);
   if (regrip.length) say.push('중간에 ‘폰을 고쳐 잡으세요’가 뜨면 편하게 다시 잡고 계속하세요.');
@@ -1044,7 +1044,7 @@ $('feedScreen').addEventListener('touchend', e => {
   if (!touch0) return; const p = e.changedTouches[0];
   const dx = p.clientX - touch0.x, dy = p.clientY - touch0.y, dt = now() - touch0.t; touch0 = null;
   if (Math.abs(dy) < 50 || Math.abs(dy) < Math.abs(dx) * 1.2 || dt > 800) return;
-  const dir = dy < 0 ? 'next' : 'prev';
+  const dir = dy > 0 ? 'next' : 'prev'; // 아래로 쓸면 다음, 위로 쓸면 이전 (▼▲ 지시 방향과 같게)
   if (cfg.method === 'thumb') doFlip(dir, 'swipe', { dy: Math.round(dy), dt: Math.round(dt) });
   else log('swipe_ignored', { dir });
 }, { passive: true });
